@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin - Register User</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    video, button, input { margin-top: 10px; }
+    button { padding: 8px 16px; font-size: 1em; }
+    #message { margin-top: 10px; color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>Admin Registration</h2>
+  <input id="nameInput" placeholder="Enter Name" /><br/>
+  <input id="idInput" placeholder="Enter ID" /><br/>
+  <video id="webcam" autoplay width="320" height="240"></video><br/>
+  <button id="captureBtn">Capture Face Image</button>
+  <button id="registerBtn">Register User</button><br/>
+  <button onclick="window.location.href='/'">Back to Landing Page</button>
+  <p id="message"></p>
+
+  <script>
+    const video = document.getElementById('webcam');
+    const nameInput = document.getElementById('nameInput');
+    const idInput = document.getElementById('idInput');
+    const captureBtn = document.getElementById('captureBtn');
+    const registerBtn = document.getElementById('registerBtn');
+    const message = document.getElementById('message');
+
+    let capturedImages = [];
+
+    navigator.mediaDevices.getUserMedia({video: true})
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => { message.style.color = 'red'; message.textContent = 'Error accessing webcam: ' + err.message; });
+
+    captureBtn.onclick = () => {
+      if (capturedImages.length >= 5) {
+        alert('You have already captured 5 images.');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const imgData = canvas.toDataURL('image/jpeg');
+      capturedImages.push(imgData);
+      message.style.color = 'green';
+      message.textContent = `${capturedImages.length} images captured (need 5)`;
+    };
+
+    registerBtn.onclick = () => {
+      const name = nameInput.value.trim();
+      const id = idInput.value.trim();
+
+      if(!name || !id) {
+        alert("Please enter both name and ID");
+        return;
+      }
+      if(capturedImages.length < 5) {
+        alert("Please capture at least 5 face images");
+        return;
+      }
+
+      fetch('/admin/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({name, id, images: capturedImages})
+      })
+      .then(res => res.json())
+      .then(data => {
+        if(data.status === 'success') {
+          message.style.color = 'green';
+          message.textContent = data.message;
+          capturedImages = [];
+          nameInput.value = '';
+          idInput.value = '';
+        } else {
+          message.style.color = 'red';
+          message.textContent = data.message;
+        }
+      })
+      .catch(() => {
+        message.style.color = 'red';
+        message.textContent = 'Registration failed due to server error.';
+      });
+    };
+  </script>
+</body>
+</html>

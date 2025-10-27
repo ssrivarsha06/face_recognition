@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>User Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #f9f9f9;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    h2 {
+      color: #2c3e50;
+    }
+    p {
+      font-size: 1.3em;
+      margin: 20px 0;
+    }
+    a {
+      text-decoration: none;
+      color: white;
+      background-color: #2980b9;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    a:hover {
+      background-color: #3498db;
+    }
+  </style>
+</head>
+<body>
+  <h2>User Dashboard</h2>
+  <p><strong>Name:</strong> <span id="userName">Loading...</span></p>
+  <p><strong>ID:</strong> <span id="userId">Loading...</span></p>
+  <a href="/">Logout</a>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get('name') || 'Unknown';
+    const userId = params.get('user_id') || 'Unknown';
+    document.getElementById('userName').textContent = name;
+    document.getElementById('userId').textContent = userId;
+  </script>
+</body>
+</html>

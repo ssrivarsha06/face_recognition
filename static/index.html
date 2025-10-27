@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Face Recognition Login</title>
+</head>
+<body>
+  <h2>Face Recognition Login</h2>
+  <video id="video" width="320" height="240" autoplay></video>
+  <br/>
+  <button id="loginBtn">Login with Face</button>
+  <p id="status"></p>
+
+  <script>
+    const video = document.getElementById('video');
+    const status = document.getElementById('status');
+    const loginBtn = document.getElementById('loginBtn');
+
+    // Start webcam
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        video.srcObject = stream;
+      })
+      .catch(err => {
+        status.textContent = 'Error accessing webcam: ' + err.message;
+      });
+
+    loginBtn.onclick = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+
+      const imgData = canvas.toDataURL('image/jpeg');
+      status.textContent = 'Recognizing...';
+
+      fetch('/recognize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: imgData })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'success') {
+          status.textContent = `Welcome ${data.user_name}! Your ID: ${data.user_id}`;
+        } else if (data.status === 'unauthorized') {
+          status.textContent = 'Access Denied: Unidentified user';
+          alert('Alert! Unauthorized access attempt detected.');
+        } else {
+          status.textContent = data.message;
+        }
+      })
+      .catch(() => {
+        status.textContent = 'Error communicating with server';
+      });
+    };
+  </script>
+</body>
+</html>

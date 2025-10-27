@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Employee Face Recognition Login</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; text-align: center; }
+    video, button { margin-top: 20px; }
+    button { padding: 10px 20px; font-size: 1em;}
+    #status { margin-top: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>Employee Face Recognition Login</h2>
+  <video id="video" autoplay width="320" height="240"></video><br/>
+  <button id="loginBtn">Login with Face</button>
+  <p id="status"></p>
+
+  <script>
+    const video = document.getElementById('video');
+    const loginBtn = document.getElementById('loginBtn');
+    const status = document.getElementById('status');
+
+    navigator.mediaDevices.getUserMedia({video: true})
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => { status.style.color = 'red'; status.textContent = 'Webcam error: ' + err.message; });
+
+    loginBtn.onclick = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const imgData = canvas.toDataURL('image/jpeg');
+
+      status.style.color = 'black';
+      status.textContent = 'Recognizing face...';
+
+      fetch('/recognize', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({image: imgData})
+      })
+      .then(res => res.json())
+      .then(data => {
+        if(data.status === 'success') {
+          status.style.color = 'green';
+          status.textContent = `Welcome ${data.user_name}! Redirecting to dashboard...`;
+          setTimeout(() => {
+            window.location.href = `/dashboard?user_id=${encodeURIComponent(data.user_id)}&name=${encodeURIComponent(data.user_name)}`;
+          }, 1500);
+        } else if(data.status === 'unauthorized') {
+          status.style.color = 'red';
+          status.textContent = 'Access Denied: Unidentified user';
+          alert('Alert! Unauthorized access attempt detected!');
+        } else {
+          status.style.color = 'red';
+          status.textContent = data.message;
+        }
+      })
+      .catch(() => {
+        status.style.color = 'red';
+        status.textContent = 'Server communication error.';
+      });
+    };
+  </script>
+</body>
+</html>
